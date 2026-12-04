@@ -96,4 +96,3 @@ La collection postman/AinSfax.postman_collection.json contient des requêtes pr�
 - docs/rapport.md présente l’architecture, le déroulement d’une requête et les notions SOA du projet, dont RMI et CORBA.
 - output/pdf/rapport-ainsfax.pdf et output/video/ainsfax-explicatif.mp4 sont les livrables de présentation. Les sous-titres sont dans video/ainsfax-explicatif.srt.
 
-L’interface utilise HTML, CSS et JavaScript natif. Sa palette reprend le fond papier, le noir et les gris du portfolio fourni. Le projet est un prototype local : il ne comprend pas de comptes utilisateurs, de géolocalisation ni de connexion à un service réel de gestion de l’eau.
