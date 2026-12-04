@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f2ee">
+  <meta name="description" content="AïnSfax — observatoire citoyen des fuites d’eau à Sfax, projet pédagogique SOA.">
+  <title>AïnSfax — Eau, signalements & interventions</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="AïnSfax, accueil"><span class="brand-mark">A.</span><span>AÏNSFAX</span></a>
+    <nav class="topnav" aria-label="Navigation principale">
+      <a href="#observatoire">Observatoire</a><a href="#architecture">Architecture</a>
+      <a class="nav-pill" href="#signalement">+ Signaler une fuite</a>
+    </nav>
+    <span class="live"><i></i> Prototype pédagogique</span>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span> Eau & espace public · Sfax, Tunisie</p>
+        <h1>Chaque goutte<br>compte <em>ici.</em></h1>
+        <p class="hero-intro">Un observatoire citoyen pour signaler les fuites, estimer les pertes et aider les équipes à prioriser leurs interventions.</p>
+        <div class="hero-actions"><a class="button button-dark" href="#signalement">Déclarer un signalement <span aria-hidden="true">↗</span></a><a class="text-link" href="#observatoire">Voir l’observatoire ↓</a></div>
+      </div>
+      <div class="hero-art" aria-label="Illustration abstraite des flux d’eau">
+        <div class="art-circle art-circle-one"></div><div class="art-circle art-circle-two"></div><div class="art-line art-line-one"></div><div class="art-line art-line-two"></div>
+        <div class="art-coordinate">34°44′ N<br>10°46′ E</div><div class="art-label">SFAX<br><span>RÉSEAU D’EAU</span></div><div class="art-dot"></div>
+        <div class="art-caption">UNE VILLE · DES MILLIERS DE GOUTTES</div>
+      </div>
+    </section>
+
+    <section id="observatoire" class="observatory section-pad">
+      <div class="section-heading">
+        <div><p class="eyebrow"><span class="eyebrow-line"></span> Vue d’ensemble · Données de démonstration</p><h2>L’observatoire<span class="period">.</span></h2></div>
+        <div class="heading-note">Les enregistrements initiaux sont un jeu synthétique destiné à la démonstration. Ils ne décrivent pas des fuites réelles.</div>
+      </div>
+      <div class="metrics" aria-live="polite">
+        <article class="metric"><span class="metric-label">Signalements suivis</span><strong id="metric-total">—</strong><span class="metric-foot">dans le prototype</span></article>
+        <article class="metric"><span class="metric-label">Perte estimée / jour</span><strong><span id="metric-loss">—</span><small> L</small></strong><span class="metric-foot">estimation, pas une mesure</span></article>
+        <article class="metric"><span class="metric-label">Priorité haute / critique</span><strong id="metric-high">—</strong><span class="metric-foot">à traiter en premier</span></article>
+        <article class="metric metric-dark"><span class="metric-label">Dossiers résolus</span><strong id="metric-resolved">—</strong><span class="metric-foot">sur l’ensemble des dossiers</span></article>
+      </div>
+
+      <div class="content-grid">
+        <section class="reports-panel" aria-labelledby="reports-title">
+          <div class="panel-head"><div><p class="eyebrow">Flux de signalements</p><h3 id="reports-title">À suivre de près</h3></div><button class="button button-outline" id="refresh-button" type="button">Actualiser ↻</button></div>
+          <div class="filters"><label>Statut<select id="filter-status"><option value="">Tous les statuts</option><option>SIGNALEE</option><option>ANALYSEE</option><option>INTERVENTION_PLANIFIEE</option><option>RESOLUE</option></select></label><label>Zone<select id="filter-zone"><option value="">Toutes les zones</option></select></label></div>
+          <div id="reports-list" class="reports-list" aria-live="polite"><div class="empty-state">Chargement des signalements…</div></div>
+          <div class="data-note"><span class="note-icon">i</span><span>Débit et volume journalier sont des estimations pédagogiques calculées à partir du débit déclaré.</span></div>
+        </section>
+
+        <aside id="signalement" class="form-panel">
+          <div class="form-panel-head"><p class="eyebrow">Participation citoyenne</p><h3 id="form-title">Un écoulement ?<br><em>Faisons-le remonter.</em></h3><p>Décris l’endroit et le débit estimé. Le système calcule une priorité indicative.</p></div>
+          <form id="leak-form">
+            <input type="hidden" name="id" id="report-id">
+            <label>Zone<select name="zoneCode" id="form-zone" required></select></label>
+            <label>Repère de localisation<input name="repere" maxlength="100" placeholder="Ex. avenue, numéro, point de repère" required></label>
+            <div class="field-row"><label>Type de fuite<select name="type" required><option value="CANALISATION">Canalisation</option><option value="COMPTEUR">Compteur</option><option value="BOUCHE_INCENDIE">Bouche incendie</option><option value="AUTRE">Autre</option></select></label><label>Débit estimé<input name="debitLitresHeure" type="number" min="0" max="5000" step="1" placeholder="L / heure" required></label></div>
+            <div class="field-row"><label>Personnes concernées<input name="populationImpactee" type="number" min="0" max="100000" value="0" required></label><label>Depuis (jours)<input name="joursEstimes" type="number" min="0" max="3650" value="0" required></label></div>
+            <label class="checkline"><input name="equipementSensible" type="checkbox"><span>À proximité d’un équipement sensible</span></label>
+            <label>Description<textarea name="description" maxlength="1000" rows="3" placeholder="Décris ce que tu observes…" required></textarea></label>
+            <label id="status-field" class="hidden">Statut<select name="statut"><option>SIGNALEE</option><option>ANALYSEE</option><option>INTERVENTION_PLANIFIEE</option><option>RESOLUE</option></select></label>
+            <div class="form-actions"><button class="button button-dark button-wide" id="submit-button" type="submit">Envoyer le signalement <span aria-hidden="true">↗</span></button><button class="cancel-button hidden" id="cancel-edit" type="button">Annuler la modification</button></div>
+            <p class="form-privacy">Prototype universitaire · ne pas transmettre de données personnelles.</p>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <section id="architecture" class="architecture section-pad">
+      <div class="section-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span> Sous le capot</p><h2>Un problème,<br>trois services<span class="period">.</span></h2></div><p class="heading-note">Des interfaces de contrat distinctes pour faire dialoguer les composants, même lorsqu’ils évoluent séparément.</p></div>
+      <div class="architecture-grid">
+        <article class="arch-card"><span class="arch-number">01 / XML</span><h3>Décrire le territoire</h3><p>Un catalogue de zones structuré en XML est validé avec XSD. XPath sélectionne les zones du jeu de données dont le score de base atteint le seuil prioritaire.</p><a href="api/zones/catalogue.xml" target="_blank" rel="noreferrer">Voir le catalogue XML ↗</a></article>
+        <article class="arch-card"><span class="arch-number">02 / SOAP</span><h3>Calculer la priorité</h3><p>Un service Jakarta XML Web Services expose le WSDL. La ressource REST génère un proxy à partir du contrat et appelle le calcul JAXB. Une faute typée traite les entrées hors limites.</p><a href="http://localhost:9998/soap/priority?wsdl" target="_blank" rel="noreferrer">Ouvrir le WSDL ↗</a></article>
+        <article class="arch-card"><span class="arch-number">03 / REST</span><h3>Gérer le cycle de vie</h3><p>Jersey expose le CRUD JSON. Hibernate/JPA persiste les dossiers dans H2, avec un script MySQL fourni. Cette interface web consomme la même API.</p><a href="api/health" target="_blank" rel="noreferrer">État de l’API ↗</a></article>
+      </div>
+      <div class="architecture-foot"><span>JAVA 17</span><span>JAKARTA XML WS</span><span>JERSEY</span><span>HIBERNATE / JPA</span><span>H2 · MYSQL</span><span>TOMCAT 10.1</span></div>
+    </section>
+  </main>
+
+  <footer class="footer"><a class="brand" href="#top"><span class="brand-mark">A.</span><span>AÏNSFAX</span></a><p>Un prototype pour rendre visible l’eau qui se perd.</p><span>Projet SOA · LSI3 · 2026</span></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

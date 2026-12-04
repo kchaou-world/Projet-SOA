@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catalogue ville="Sfax" source="jeu pédagogique synthétique" version="1.0">
+  <zone code="SF-01">
+    <nom>Centre historique</nom><delegation>Sfax Ville</delegation><population>42000</population><risqueBase>72</risqueBase>
+  </zone>
+  <zone code="SF-02">
+    <nom>El Ain</nom><delegation>Sfax Sud</delegation><population>36500</population><risqueBase>67</risqueBase>
+  </zone>
+  <zone code="SF-03">
+    <nom>Route de l’Aéroport</nom><delegation>Sakiet Ezzit</delegation><population>28000</population><risqueBase>81</risqueBase>
+  </zone>
+  <zone code="SF-04">
+    <nom>Gremda</nom><delegation>Sakiet Eddaier</delegation><population>31500</population><risqueBase>54</risqueBase>
+  </zone>
+  <zone code="SF-05">
+    <nom>Thyna</nom><delegation>Thyna</delegation><population>19400</population><risqueBase>61</risqueBase>
+  </zone>
+</catalogue>

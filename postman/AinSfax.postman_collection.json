@@ -1,0 +1,44 @@
+{
+  "info": {
+    "name": "AïnSfax — REST & SOAP",
+    "description": "Parcours de démonstration manuel : catalogue XML/XSD, CRUD REST et calcul SOAP. Les données sont synthétiques.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/ainsfax/api" },
+    { "key": "soapWsdl", "value": "http://localhost:9998/soap/priority?wsdl" },
+    { "key": "leakId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "01 — XML & zones",
+      "item": [
+        { "name": "Health REST", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+        { "name": "Toutes les zones", "request": { "method": "GET", "url": "{{baseUrl}}/zones" } },
+        { "name": "Zones prioritaires — XPath", "request": { "method": "GET", "url": "{{baseUrl}}/zones?prioritaires=true" } },
+        { "name": "Catalogue XML", "request": { "method": "GET", "url": "{{baseUrl}}/zones/catalogue.xml" } },
+        { "name": "Schéma XSD", "request": { "method": "GET", "url": "{{baseUrl}}/zones/catalogue.xsd" } }
+      ]
+    },
+    {
+      "name": "02 — CRUD REST",
+      "item": [
+        { "name": "Lister les fuites", "request": { "method": "GET", "url": "{{baseUrl}}/leaks" } },
+        { "name": "Filtrer par statut", "request": { "method": "GET", "url": "{{baseUrl}}/leaks?statut=SIGNALEE" } },
+        { "name": "Créer une fuite (POST)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"zoneCode\": \"SF-01\",\n  \"repere\": \"Rue de démonstration\",\n  \"type\": \"CANALISATION\",\n  \"debitLitresHeure\": 240,\n  \"populationImpactee\": 900,\n  \"equipementSensible\": false,\n  \"joursEstimes\": 2,\n  \"description\": \"Signalement synthétique créé depuis Postman.\"\n}" }, "url": "{{baseUrl}}/leaks" } },
+        { "name": "Lire un dossier (GET)", "request": { "method": "GET", "url": "{{baseUrl}}/leaks/{{leakId}}" } },
+        { "name": "Modifier un dossier (PUT)", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"zoneCode\": \"SF-01\",\n  \"repere\": \"Rue de démonstration — repère précisé\",\n  \"type\": \"CANALISATION\",\n  \"debitLitresHeure\": 260,\n  \"populationImpactee\": 900,\n  \"equipementSensible\": false,\n  \"joursEstimes\": 3,\n  \"description\": \"Mise à jour synthétique via PUT.\",\n  \"statut\": \"ANALYSEE\"\n}" }, "url": "{{baseUrl}}/leaks/{{leakId}}" } },
+        { "name": "Changer le statut (PATCH)", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"statut\": \"INTERVENTION_PLANIFIEE\"\n}" }, "url": "{{baseUrl}}/leaks/{{leakId}}/statut" } },
+        { "name": "Supprimer un dossier (DELETE)", "request": { "method": "DELETE", "url": "{{baseUrl}}/leaks/{{leakId}}" } },
+        { "name": "Erreur contrôlée — zone inconnue", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"zoneCode\": \"XX-99\",\n  \"repere\": \"Zone invalide\",\n  \"type\": \"AUTRE\",\n  \"debitLitresHeure\": 50,\n  \"populationImpactee\": 0,\n  \"equipementSensible\": false,\n  \"joursEstimes\": 1,\n  \"description\": \"Démonstration de la validation serveur.\"\n}" }, "url": "{{baseUrl}}/leaks" } }
+      ]
+    },
+    {
+      "name": "03 — SOAP",
+      "item": [
+        { "name": "WSDL priorité", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "text/xml" }], "url": "{{soapWsdl}}" } },
+        { "name": "SOAP Fault — entrée hors limites", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "text/xml;charset=UTF-8" }, { "key": "SOAPAction", "value": "\"\"" }], "body": { "mode": "raw", "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:pri=\"urn:ainsfax:soap:v1\"><soapenv:Header/><soapenv:Body><pri:assessLeak><debitLitresHeure>-1</debitLitresHeure><populationImpactee>900</populationImpactee><equipementSensible>false</equipementSensible><joursEstimes>3</joursEstimes></pri:assessLeak></soapenv:Body></soapenv:Envelope>" }, "url": "http://localhost:9998/soap/priority" } }
+      ]
+    }
+  ]
+}

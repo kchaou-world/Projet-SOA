@@ -1,0 +1,32 @@
+﻿1
+00:00:00,000 --> 00:00:15,927
+AïnSfax est un prototype pédagogique. Les lieux et mesures sont fictifs.
+
+2
+00:00:16,077 --> 00:00:31,674
+Un signalement devient une estimation de perte et un dossier suivi.
+
+3
+00:00:31,824 --> 00:00:48,476
+Le navigateur appelle REST. REST orchestre SOAP et JPA.
+
+4
+00:00:48,626 --> 00:01:07,288
+XSD valide le catalogue. XPath filtre. WSDL et JAXB décrivent SOAP.
+
+5
+00:01:07,438 --> 00:01:25,715
+Jersey expose le CRUD. Hibernate persiste dans H2 ou MySQL.
+
+6
+00:01:25,865 --> 00:01:41,837
+Le tableau reprend la palette papier, encre et gris du portfolio.
+
+7
+00:01:41,987 --> 00:01:57,914
+Services web, Java RMI et CORBA relient des processus distribués.
+
+8
+00:01:58,064 --> 00:02:14,391
+Démarrer SOAP, déployer Tomcat, puis rejouer le CRUD et Postman.
+

@@ -1,0 +1,15 @@
+1. AïnSfax est un prototype pédagogique pour suivre des fuites urbaines. Les lieux et mesures affichés sont fictifs. Le projet relie XML, SOAP, REST, base relationnelle et interface web.
+
+2. Le parcours commence par un signalement contenant une zone, un repère et un type de fuite. Le système estime le volume perdu en une journée et propose une priorité indicative, puis conserve le dossier et son état.
+
+3. Le navigateur appelle Jersey en JSON. La ressource REST orchestre le calcul SOAP et écrit le dossier via JPA. Au démarrage, le catalogue XML est validé et XPath sélectionne les zones prioritaires.
+
+4. Le catalogue des zones est décrit en XML et contrôlé par un schéma XSD avec JAXP. Le service SOAP publie son WSDL. Le client construit un proxy ; JAXB transporte le résultat, et une fault typée décrit une entrée invalide.
+
+5. L’API REST couvre la lecture, la création, la modification, la transition de statut et la suppression. Hibernate conserve les dossiers dans H2, ou dans MySQL avec le script fourni. Les erreurs REST ont des codes explicites.
+
+6. L’interface reprend la palette du portfolio : papier chaud, blanc, noir et gris doux. Le tableau de bord filtre les signalements et le formulaire crée ou modifie un dossier. Les valeurs affichées restent synthétiques.
+
+7. Une application distribuée relie des processus par réseau et contrats. SOAP et REST facilitent les échanges entre langages ; RMI lie davantage les appels à Java ; CORBA repose sur un broker et une interface IDL.
+
+8. Pour rejouer la capsule, démarrer le serveur SOAP, déployer le WAR dans Tomcat, puis créer et modifier un signalement. Les essais réels, les captures Postman, le dépôt GitHub et les fiches de pairs complètent la remise.
