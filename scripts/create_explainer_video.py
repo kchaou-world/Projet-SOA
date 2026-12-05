@@ -1,126 +1,311 @@
-"""Build a narrated MP4 from AïnSfax slide exports and French WAV narration."""
+"""Generate the AïnSfax explainer with French neural narration and subtitles."""
 
-from pathlib import Path
+from __future__ import annotations
+
+import asyncio
+import math
+import re
 import subprocess
+import tempfile
 import wave
+from pathlib import Path
 
-import cv2
+import edge_tts
 import imageio_ffmpeg
-import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SLIDES = ROOT / "video" / "slides"
-AUDIO = ROOT / "video" / "narration"
+NARRATION = ROOT / "video" / "narration"
 OUTPUT = ROOT / "output" / "video"
-OUTPUT.mkdir(parents=True, exist_ok=True)
-SILENT = OUTPUT / "ainsfax-silent.mp4"
-FINAL = OUTPUT / "ainsfax-explicatif.mp4"
-MIX = OUTPUT / "narration-complete.wav"
 SUBTITLES = ROOT / "video" / "ainsfax-explicatif.srt"
-FPS = 24
+FINAL = OUTPUT / "ainsfax-explicatif.mp4"
+SILENT = OUTPUT / "ainsfax-silent.mp4"
+MIX = OUTPUT / "narration-complete.wav"
 
-captions = [
-    "AïnSfax est un prototype pédagogique. Les lieux et mesures sont fictifs.",
-    "Un signalement devient une estimation de perte et un dossier suivi.",
-    "Le navigateur appelle REST. REST orchestre SOAP et JPA.",
-    "XSD valide le catalogue. XPath filtre. WSDL et JAXB décrivent SOAP.",
-    "Jersey expose le CRUD. Hibernate persiste dans H2 ou MySQL.",
-    "Le tableau reprend la palette papier, encre et gris du portfolio.",
-    "Services web, Java RMI et CORBA relient des processus distribués.",
-    "Démarrer SOAP, déployer Tomcat, puis rejouer le CRUD et Postman.",
-]
+VOICE = "fr-FR-YvesNeural"
+RATE = "-5%"
+PITCH = "-1Hz"
+FPS = 24
+SILENCE_BETWEEN_SLIDES = 0.55
+SAMPLE_RATE = 24_000
+SAMPLE_WIDTH = 2
+CHANNELS = 1
+
+
+def split_sentences(paragraph: str) -> list[str]:
+    return [sentence.strip() for sentence in re.split(r"(?<=[.!?])\s+", paragraph.strip()) if sentence.strip()]
 
 
 def timestamp(seconds: float) -> str:
-    milliseconds = round(seconds * 1000)
+    milliseconds = max(0, round(seconds * 1000))
     hours, milliseconds = divmod(milliseconds, 3_600_000)
     minutes, milliseconds = divmod(milliseconds, 60_000)
     whole_seconds, milliseconds = divmod(milliseconds, 1000)
     return f"{hours:02}:{minutes:02}:{whole_seconds:02},{milliseconds:03}"
 
 
-def main() -> None:
-    audio_paths = [AUDIO / f"slide-{i:02}.wav" for i in range(1, 9)]
-    slide_paths = [SLIDES / f"slide-{i}.png" for i in range(1, 9)]
-    missing = [path for path in slide_paths + audio_paths if not path.exists()]
-    if missing:
-        raise FileNotFoundError("Ressource manquante : " + ", ".join(str(path) for path in missing))
+def wav_duration(path: Path) -> float:
+    with wave.open(str(path), "rb") as wav_file:
+        return wav_file.getnframes() / wav_file.getframerate()
 
-    images = [Image.open(path).convert("RGB") for path in slide_paths]
-    size = images[0].size
-    if size != (1280, 720) or any(image.size != size for image in images):
-        raise ValueError("Les diapositives doivent être au format identique 1280 × 720.")
 
-    durations = []
-    audio_format = None
-    audio_frames = []
-    for path in audio_paths:
-        with wave.open(str(path), "rb") as wav:
-            current_format = (wav.getnchannels(), wav.getsampwidth(), wav.getframerate(), wav.getcomptype())
-            if audio_format is None:
-                audio_format = current_format
-            elif current_format != audio_format:
-                raise ValueError("Toutes les voix off WAV doivent utiliser le même format.")
-            frames = wav.readframes(wav.getnframes())
-            duration = len(frames) / (wav.getframerate() * wav.getnchannels() * wav.getsampwidth())
-            durations.append(duration + 1.1)
-            audio_frames.append(frames)
+async def synthesize(text: str, mp3_path: Path) -> list[dict[str, int | str]]:
+    audio: list[bytes] = []
+    sentence_marks: list[dict[str, int | str]] = []
+    communicate = edge_tts.Communicate(
+        text,
+        voice=VOICE,
+        rate=RATE,
+        pitch=PITCH,
+        boundary="SentenceBoundary",
+    )
+    async for part in communicate.stream():
+        if part["type"] == "audio":
+            audio.append(part["data"])
+        elif part["type"] == "SentenceBoundary":
+            sentence_marks.append(part)
+    if not audio:
+        raise RuntimeError(f"Aucun audio reçu pour : {text[:80]}")
+    mp3_path.write_bytes(b"".join(audio))
+    return sentence_marks
 
-    channels, sample_width, sample_rate, compression = audio_format
-    silence_samples = int(1.1 * sample_rate)
-    silence = b"\x00" * silence_samples * channels * sample_width
-    with wave.open(str(MIX), "wb") as mixed:
-        mixed.setnchannels(channels)
-        mixed.setsampwidth(sample_width)
-        mixed.setframerate(sample_rate)
-        mixed.setcomptype(compression, "not compressed")
-        for frames, duration in zip(audio_frames, durations):
-            mixed.writeframes(frames)
-            mixed.writeframes(silence)
 
-    writer = cv2.VideoWriter(str(SILENT), cv2.VideoWriter_fourcc(*"mp4v"), FPS, size)
-    if not writer.isOpened():
-        raise RuntimeError("OpenCV ne peut pas créer le flux vidéo MP4.")
-    try:
-        for image, duration in zip(images, durations):
-            frame = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
-            count = round(duration * FPS)
-            for _ in range(count):
-                writer.write(frame)
-    finally:
-        writer.release()
-
-    cue_start = 0.0
-    with SUBTITLES.open("w", encoding="utf-8-sig", newline="\n") as subtitles:
-        for number, (caption, duration) in enumerate(zip(captions, durations), start=1):
-            cue_end = cue_start + duration - 0.15
-            subtitles.write(f"{number}\n{timestamp(cue_start)} --> {timestamp(cue_end)}\n{caption}\n\n")
-            cue_start += duration
-
-    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+def convert_to_wav(ffmpeg: str, source: Path, target: Path) -> None:
     command = [
-        ffmpeg, "-y", "-i", str(SILENT), "-i", str(MIX), "-sub_charenc", "UTF-8", "-i", str(SUBTITLES),
-        "-map", "0:v:0", "-map", "1:a:0", "-map", "2:s:0",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "22",
-        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-c:s", "mov_text",
-        "-metadata:s:s:0", "language=fra",
-        "-shortest", "-movflags", "+faststart", str(FINAL),
+        ffmpeg, "-y", "-loglevel", "error", "-i", str(source),
+        "-vn", "-ar", str(SAMPLE_RATE), "-ac", str(CHANNELS),
+        "-c:a", "pcm_s16le", str(target),
     ]
     subprocess.run(command, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
 
-    capture = cv2.VideoCapture(str(FINAL))
-    if not capture.isOpened():
-        raise RuntimeError("Le MP4 généré ne peut pas être relu.")
-    frame_count = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
-    capture.release()
-    if frame_count < 8 * FPS:
-        raise RuntimeError("Le MP4 généré paraît incomplet.")
+
+def subtitle_cues(
+    sentences: list[str], marks: list[dict[str, int | str]], duration: float, slide_start: float
+) -> list[tuple[float, float, str]]:
+    cues: list[tuple[float, float, str]] = []
+    if len(sentences) == len(marks):
+        for index, (sentence, mark) in enumerate(zip(sentences, marks)):
+            local_start = int(mark["offset"]) / 10_000_000
+            local_end = (int(mark["offset"]) + int(mark["duration"])) / 10_000_000
+            if index + 1 < len(marks):
+                next_start = int(marks[index + 1]["offset"]) / 10_000_000
+                local_end = min(local_end, next_start - 0.04)
+            start = max(0.0, min(local_start, duration))
+            end = max(start + 0.12, min(local_end, duration))
+            cues.append((slide_start + start, slide_start + end, sentence))
+        return cues
+
+    # Keep usable subtitles if the speech service changes its sentence markers.
+    word_counts = [max(1, len(sentence.split())) for sentence in sentences]
+    total_words = sum(word_counts)
+    cursor = 0
+    for sentence, word_count in zip(sentences, word_counts):
+        start = duration * cursor / total_words
+        cursor += word_count
+        end = duration * cursor / total_words
+        cues.append((slide_start + start, slide_start + end, sentence))
+    return cues
+
+
+def load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    candidates = [
+        Path(r"C:\Windows\Fonts\arial.ttf"),
+        Path(r"C:\Windows\Fonts\segoeui.ttf"),
+    ]
+    for candidate in candidates:
+        if candidate.exists():
+            return ImageFont.truetype(str(candidate), size=size)
+    return ImageFont.load_default()
+
+
+def wrap_caption(text: str, font: ImageFont.ImageFont, max_width: int) -> list[str]:
+    probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    lines: list[str] = []
+    current = ""
+    for word in text.split():
+        candidate = f"{current} {word}".strip()
+        if current and probe.textlength(candidate, font=font) > max_width:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    return lines or [""]
+
+
+def render_caption(slide: Image.Image, caption: str | None) -> bytes:
+    if not caption:
+        return slide.tobytes()
+
+    font = load_font(32)
+    lines = wrap_caption(caption, font, max_width=1120)
+    if len(lines) > 3:
+        font = load_font(28)
+        lines = wrap_caption(caption, font, max_width=1120)
+
+    line_height = 42 if font.size >= 32 else 37
+    panel_height = 24 + line_height * len(lines)
+    panel_top = max(500, 720 - panel_height - 24)
+    overlay = Image.new("RGBA", slide.size, (0, 0, 0, 0))
+    panel = ImageDraw.Draw(overlay)
+    panel.rounded_rectangle(
+        (48, panel_top, 1232, panel_top + panel_height),
+        radius=14,
+        fill=(13, 13, 13, 232),
+    )
+    frame = Image.alpha_composite(slide.convert("RGBA"), overlay).convert("RGB")
+    draw = ImageDraw.Draw(frame)
+    y = panel_top + 12
+    for line in lines:
+        bounds = draw.textbbox((0, 0), line, font=font)
+        width = bounds[2] - bounds[0]
+        x = (1280 - width) / 2
+        draw.text((x, y), line, font=font, fill=(244, 242, 238))
+        y += line_height
+    return frame.tobytes()
+
+
+def build_silent_video(ffmpeg: str, slides: list[Image.Image], durations: list[float], cues: list[list[tuple[float, float, str]]]) -> int:
+    timeline: list[tuple[float, float, int, float]] = []
+    cursor = 0.0
+    for index, duration in enumerate(durations):
+        segment_end = cursor + duration
+        timeline.append((cursor, segment_end, index, duration))
+        cursor = segment_end
+        if index < len(durations) - 1:
+            timeline.append((cursor, cursor + SILENCE_BETWEEN_SLIDES, index, duration))
+            cursor += SILENCE_BETWEEN_SLIDES
+
+    total_frames = math.ceil(cursor * FPS)
+    command = [
+        ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-vcodec", "rawvideo",
+        "-pix_fmt", "rgb24", "-s:v", "1280x720", "-r", str(FPS), "-i", "-",
+        "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+        "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(SILENT),
+    ]
+    rendered: dict[tuple[int, str | None], bytes] = {}
+    process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    assert process.stdin is not None
+    region_index = 0
+    cue_indices = [0] * len(slides)
+    try:
+        for frame_index in range(total_frames):
+            frame_time = frame_index / FPS
+            while region_index < len(timeline) - 1 and frame_time >= timeline[region_index][1]:
+                region_index += 1
+            region_start, _, slide_index, audio_duration = timeline[region_index]
+            local_time = frame_time - region_start
+            caption: str | None = None
+            if local_time < audio_duration:
+                slide_cues = cues[slide_index]
+                current_cue = cue_indices[slide_index]
+                while current_cue < len(slide_cues) and frame_time >= slide_cues[current_cue][1]:
+                    current_cue += 1
+                cue_indices[slide_index] = current_cue
+                if current_cue < len(slide_cues):
+                    cue_start, cue_end, cue_text = slide_cues[current_cue]
+                    if cue_start <= frame_time < cue_end:
+                        caption = cue_text
+            cache_key = (slide_index, caption)
+            frame_bytes = rendered.get(cache_key)
+            if frame_bytes is None:
+                frame_bytes = render_caption(slides[slide_index], caption)
+                rendered[cache_key] = frame_bytes
+            process.stdin.write(frame_bytes)
+        process.stdin.close()
+    except BaseException:
+        process.kill()
+        process.wait()
+        raise
+
+    error = process.stderr.read().decode("utf-8", errors="replace") if process.stderr else ""
+    exit_code = process.wait()
+    if exit_code != 0:
+        raise RuntimeError(f"Échec de l’encodage vidéo : {error.strip()}")
+    return total_frames
+
+
+async def main() -> None:
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    NARRATION.mkdir(parents=True, exist_ok=True)
+    paragraphs = [item.strip().replace("\n", " ") for item in (ROOT / "video" / "voix-off.txt").read_text(encoding="utf-8").split("\n\n") if item.strip()]
+    slide_paths = [SLIDES / f"slide-{index}.png" for index in range(1, 9)]
+    if len(paragraphs) != len(slide_paths):
+        raise ValueError("Il faut un paragraphe de narration par diapositive.")
+    missing = [path for path in slide_paths if not path.exists()]
+    if missing:
+        raise FileNotFoundError("Diapositive manquante : " + ", ".join(map(str, missing)))
+
+    images = [Image.open(path).convert("RGB") for path in slide_paths]
+    if any(image.size != (1280, 720) for image in images):
+        raise ValueError("Les diapositives doivent être au format 1280 × 720.")
+
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    durations: list[float] = []
+    slide_cues: list[list[tuple[float, float, str]]] = []
+    sentences_by_slide = [split_sentences(paragraph) for paragraph in paragraphs]
+
+    with tempfile.TemporaryDirectory(prefix="ainsfax-ai-voice-") as temporary_directory:
+        temp = Path(temporary_directory)
+        for index, (paragraph, sentences) in enumerate(zip(paragraphs, sentences_by_slide), start=1):
+            print(f"Synthèse vocale : diapositive {index}/8…", flush=True)
+            mp3_path = temp / f"slide-{index:02}.mp3"
+            marks = await synthesize(paragraph, mp3_path)
+            wav_path = NARRATION / f"slide-{index:02}.wav"
+            convert_to_wav(ffmpeg, mp3_path, wav_path)
+            durations.append(wav_duration(wav_path))
+            slide_cues.append(subtitle_cues(sentences, marks, durations[-1], 0.0))
+
+    absolute_cues: list[list[tuple[float, float, str]]] = []
+    full_cues: list[tuple[float, float, str]] = []
+    slide_start = 0.0
+    for index, (duration, local_cues) in enumerate(zip(durations, slide_cues)):
+        shifted = [(start + slide_start, end + slide_start, text) for start, end, text in local_cues]
+        absolute_cues.append(shifted)
+        full_cues.extend(shifted)
+        slide_start += duration
+        if index < len(durations) - 1:
+            slide_start += SILENCE_BETWEEN_SLIDES
+
+    with SUBTITLES.open("w", encoding="utf-8", newline="\n") as subtitles:
+        for number, (start, end, text) in enumerate(full_cues, start=1):
+            subtitles.write(f"{number}\n{timestamp(start)} --> {timestamp(end)}\n{text}\n\n")
+
+    with wave.open(str(MIX), "wb") as mixed:
+        mixed.setnchannels(CHANNELS)
+        mixed.setsampwidth(SAMPLE_WIDTH)
+        mixed.setframerate(SAMPLE_RATE)
+        silence = b"\x00" * round(SAMPLE_RATE * SILENCE_BETWEEN_SLIDES) * SAMPLE_WIDTH * CHANNELS
+        for index in range(1, len(durations) + 1):
+            with wave.open(str(NARRATION / f"slide-{index:02}.wav"), "rb") as source:
+                if (source.getnchannels(), source.getsampwidth(), source.getframerate()) != (CHANNELS, SAMPLE_WIDTH, SAMPLE_RATE):
+                    raise ValueError("Format audio inattendu dans la narration générée.")
+                mixed.writeframes(source.readframes(source.getnframes()))
+            if index < len(durations):
+                mixed.writeframes(silence)
+
+    frame_count = build_silent_video(ffmpeg, images, durations, absolute_cues)
+    mux_command = [
+        ffmpeg, "-y", "-loglevel", "error", "-i", str(SILENT), "-i", str(MIX),
+        "-sub_charenc", "UTF-8", "-i", str(SUBTITLES),
+        "-map", "0:v:0", "-map", "1:a:0", "-map", "2:s:0",
+        "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-c:s", "mov_text",
+        "-metadata", "title=AïnSfax — capsule explicative",
+        "-metadata", "comment=Voix française de synthèse par Edge TTS; sous-titres incrustés et sélectionnables",
+        "-metadata:s:s:0", "language=fra", "-shortest", "-movflags", "+faststart", str(FINAL),
+    ]
+    subprocess.run(mux_command, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     SILENT.unlink(missing_ok=True)
     MIX.unlink(missing_ok=True)
-    print(f"Vidéo : {FINAL} ({frame_count} images, environ {frame_count / FPS:.0f} secondes)")
-    print(f"Sous-titres : {SUBTITLES}")
+    duration = sum(durations) + SILENCE_BETWEEN_SLIDES * (len(durations) - 1)
+    print(f"Vidéo : {FINAL}")
+    print(f"Voix : {VOICE} — durée approximative : {duration / 60:.1f} min")
+    print(f"Sous-titres : {SUBTITLES} ({len(full_cues)} phrases, incrustées et sélectionnables)")
+    print(f"Images encodées : {frame_count} à {FPS} images/s")
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

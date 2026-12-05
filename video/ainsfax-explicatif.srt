@@ -1,32 +1,132 @@
-﻿1
-00:00:00,000 --> 00:00:15,927
-AïnSfax est un prototype pédagogique. Les lieux et mesures sont fictifs.
+1
+00:00:00,100 --> 00:00:06,513
+Voici Aïn Sfax, un observatoire citoyen imaginé pour rendre visibles les fuites d’eau à Sfax.
 
 2
-00:00:16,077 --> 00:00:31,674
-Un signalement devient une estimation de perte et un dossier suivi.
+00:00:06,553 --> 00:00:13,171
+À partir d’un signalement, l’application estime la perte et permet de suivre le dossier jusqu’à sa résolution.
 
 3
-00:00:31,824 --> 00:00:48,476
-Le navigateur appelle REST. REST orchestre SOAP et JPA.
+00:00:13,211 --> 00:00:19,105
+Cette démonstration présente l’usage, les échanges entre services et l’architecture technique.
 
 4
-00:00:48,626 --> 00:01:07,288
-XSD valide le catalogue. XPath filtre. WSDL et JAXB décrivent SOAP.
+00:00:19,145 --> 00:00:22,303
+Les lieux et volumes affichés sont fictifs.
 
 5
-00:01:07,438 --> 00:01:25,715
-Jersey expose le CRUD. Hibernate persiste dans H2 ou MySQL.
+00:00:23,018 --> 00:00:25,970
+Le parcours commence dans le navigateur.
 
 6
-00:01:25,865 --> 00:01:41,837
-Le tableau reprend la palette papier, encre et gris du portfolio.
+00:00:26,010 --> 00:00:31,115
+Le citoyen choisit une zone, indique un repère et décrit le type de fuite.
 
 7
-00:01:41,987 --> 00:01:57,914
-Services web, Java RMI et CORBA relient des processus distribués.
+00:00:31,155 --> 00:00:37,733
+Le service estime le volume qui pourrait se perdre en vingt-quatre heures, puis propose une priorité indicative.
 
 8
-00:01:58,064 --> 00:02:14,391
-Démarrer SOAP, déployer Tomcat, puis rejouer le CRUD et Postman.
+00:00:37,773 --> 00:00:43,510
+Le signalement devient un dossier dont le statut évolue, de la déclaration jusqu’à la résolution.
+
+9
+00:00:44,232 --> 00:00:50,171
+Techniquement, l’interface envoie des requêtes JSON à une API REST construite avec Jersey.
+
+10
+00:00:50,211 --> 00:00:57,618
+Cette ressource orchestre le parcours : elle demande le calcul au service SOAP, puis sauvegarde le dossier avec JPA.
+
+11
+00:00:57,658 --> 00:01:01,776
+Au démarrage, le catalogue XML des zones est validé.
+
+12
+00:01:01,816 --> 00:01:05,553
+XPath aide ensuite à filtrer les zones prioritaires.
+
+13
+00:01:06,162 --> 00:01:12,471
+Le catalogue est décrit en XML et vérifié par un schéma X S D avec J A X P.
+
+14
+00:01:12,471 --> 00:01:16,456
+Le service SOAP publie son contrat dans un W S D L.
+
+15
+00:01:16,456 --> 00:01:20,441
+Un proxy simplifie l’appel, et J A X B sérialise les données.
+
+16
+00:01:20,441 --> 00:01:24,426
+En cas de demande invalide, le service retourne une faute SOAP typée.
+
+17
+00:01:25,076 --> 00:01:32,002
+L’API permet de lire, créer, modifier et supprimer un signalement; elle gère aussi les transitions d’état.
+
+18
+00:01:32,042 --> 00:01:39,186
+Hibernate, via JPA, conserve les dossiers dans H deux, ou dans MySQL si l’on suit le script fourni.
+
+19
+00:01:39,226 --> 00:01:46,173
+Les réponses REST utilisent des codes adaptés : création réussie, absence de ressource ou entrée invalide.
+
+20
+00:01:46,890 --> 00:01:51,671
+Le tableau de bord affiche les dossiers, les estimations et les priorités.
+
+21
+00:01:51,711 --> 00:01:57,526
+Ses filtres facilitent le suivi; le formulaire permet de créer puis modifier un signalement.
+
+22
+00:01:57,566 --> 00:02:03,211
+Plusieurs navigateurs peuvent travailler sur les mêmes données grâce au serveur et à sa base centrale.
+
+23
+00:02:03,251 --> 00:02:07,921
+La mise à jour en direct et les comptes utilisateurs restent hors du prototype.
+
+24
+00:02:07,961 --> 00:02:13,198
+Le visuel reprend le portfolio : papier chaud, blanc, noir et gris doux.
+
+25
+00:02:13,912 --> 00:02:20,811
+Ce projet illustre une application distribuée : plusieurs processus échangent sur le réseau selon un contrat défini.
+
+26
+00:02:20,851 --> 00:02:24,785
+SOAP et REST s’adressent à des clients de plusieurs langages.
+
+27
+00:02:24,825 --> 00:02:28,298
+Java R M I est plus lié à l’écosystème Java.
+
+28
+00:02:28,338 --> 00:02:34,404
+CORBA utilise un broker et une interface I D L pour relier des objets de technologies différentes.
+
+29
+00:02:34,444 --> 00:02:36,904
+Chaque approche a ses compromis.
+
+30
+00:02:37,622 --> 00:02:46,482
+Pour rejouer la démonstration, démarre le service SOAP, déploie le fichier WAR dans Tomcat, puis ouvre l’interface et crée un signalement.
+
+31
+00:02:46,522 --> 00:02:49,614
+Les routes REST se vérifient avec Postman.
+
+32
+00:02:49,654 --> 00:02:54,929
+Le dépôt contient le code, les scripts et les éléments de validation du mini-projet.
+
+33
+00:02:54,969 --> 00:02:59,654
+Aïn Sfax suit ainsi un dossier depuis la saisie jusqu’à la persistance.
 

@@ -1,15 +1,15 @@
-1. AïnSfax est un prototype pédagogique pour suivre des fuites urbaines. Les lieux et mesures affichés sont fictifs. Le projet relie XML, SOAP, REST, base relationnelle et interface web.
+Voici Aïn Sfax, un observatoire citoyen imaginé pour rendre visibles les fuites d’eau à Sfax. À partir d’un signalement, l’application estime la perte et permet de suivre le dossier jusqu’à sa résolution. Cette démonstration présente l’usage, les échanges entre services et l’architecture technique. Les lieux et volumes affichés sont fictifs.
 
-2. Le parcours commence par un signalement contenant une zone, un repère et un type de fuite. Le système estime le volume perdu en une journée et propose une priorité indicative, puis conserve le dossier et son état.
+Le parcours commence dans le navigateur. Le citoyen choisit une zone, indique un repère et décrit le type de fuite. Le service estime le volume qui pourrait se perdre en vingt-quatre heures, puis propose une priorité indicative. Le signalement devient un dossier dont le statut évolue, de la déclaration jusqu’à la résolution.
 
-3. Le navigateur appelle Jersey en JSON. La ressource REST orchestre le calcul SOAP et écrit le dossier via JPA. Au démarrage, le catalogue XML est validé et XPath sélectionne les zones prioritaires.
+Techniquement, l’interface envoie des requêtes JSON à une API REST construite avec Jersey. Cette ressource orchestre le parcours : elle demande le calcul au service SOAP, puis sauvegarde le dossier avec JPA. Au démarrage, le catalogue XML des zones est validé. XPath aide ensuite à filtrer les zones prioritaires.
 
-4. Le catalogue des zones est décrit en XML et contrôlé par un schéma XSD avec JAXP. Le service SOAP publie son WSDL. Le client construit un proxy ; JAXB transporte le résultat, et une fault typée décrit une entrée invalide.
+Le catalogue est décrit en XML et vérifié par un schéma X S D avec J A X P. Le service SOAP publie son contrat dans un W S D L. Un proxy simplifie l’appel, et J A X B sérialise les données. En cas de demande invalide, le service retourne une faute SOAP typée.
 
-5. L’API REST couvre la lecture, la création, la modification, la transition de statut et la suppression. Hibernate conserve les dossiers dans H2, ou dans MySQL avec le script fourni. Les erreurs REST ont des codes explicites.
+L’API permet de lire, créer, modifier et supprimer un signalement; elle gère aussi les transitions d’état. Hibernate, via JPA, conserve les dossiers dans H deux, ou dans MySQL si l’on suit le script fourni. Les réponses REST utilisent des codes adaptés : création réussie, absence de ressource ou entrée invalide.
 
-6. L’interface reprend la palette du portfolio : papier chaud, blanc, noir et gris doux. Le tableau de bord filtre les signalements et le formulaire crée ou modifie un dossier. Les valeurs affichées restent synthétiques.
+Le tableau de bord affiche les dossiers, les estimations et les priorités. Ses filtres facilitent le suivi; le formulaire permet de créer puis modifier un signalement. Plusieurs navigateurs peuvent travailler sur les mêmes données grâce au serveur et à sa base centrale. La mise à jour en direct et les comptes utilisateurs restent hors du prototype. Le visuel reprend le portfolio : papier chaud, blanc, noir et gris doux.
 
-7. Une application distribuée relie des processus par réseau et contrats. SOAP et REST facilitent les échanges entre langages ; RMI lie davantage les appels à Java ; CORBA repose sur un broker et une interface IDL.
+Ce projet illustre une application distribuée : plusieurs processus échangent sur le réseau selon un contrat défini. SOAP et REST s’adressent à des clients de plusieurs langages. Java R M I est plus lié à l’écosystème Java. CORBA utilise un broker et une interface I D L pour relier des objets de technologies différentes. Chaque approche a ses compromis.
 
-8. Pour rejouer la capsule, démarrer le serveur SOAP, déployer le WAR dans Tomcat, puis créer et modifier un signalement. Les essais réels, les captures Postman, le dépôt GitHub et les fiches de pairs complètent la remise.
+Pour rejouer la démonstration, démarre le service SOAP, déploie le fichier WAR dans Tomcat, puis ouvre l’interface et crée un signalement. Les routes REST se vérifient avec Postman. Le dépôt contient le code, les scripts et les éléments de validation du mini-projet. Aïn Sfax suit ainsi un dossier depuis la saisie jusqu’à la persistance.

@@ -1,8 +1,8 @@
 # Capsule vidéo — AïnSfax
 
-Une capsule explicative narrée est fournie dans `output/video/ainsfax-explicatif.mp4`, avec le fichier de sous-titres `ainsfax-explicatif.srt`. Elle présente le sujet, les contrats, l’architecture, le CRUD et le lien avec RMI/CORBA. Les diapositives et les fichiers voix off sont conservés dans `video/slides/` et `video/narration/`.
+La capsule `output/video/ainsfax-explicatif.mp4` présente le parcours d’un signalement, l’architecture, SOAP, REST, XML, la persistance et les applications distribuées. La narration française est une voix neuronale de synthèse (`fr-FR-YvesNeural`). Les sous-titres sont incrustés dans l’image et fournis aussi dans `video/ainsfax-explicatif.srt`. Les diapositives et les pistes audio sont conservées dans `video/slides/` et `video/narration/`.
 
-La capsule est construite à partir des diapositives ; elle ne prétend pas montrer une exécution réelle de l’application. Toutes les données affichées sont synthétiques. Pour ajouter une démonstration en direct avant la remise, suivre le parcours ci-dessous et ne pas afficher de données personnelles.
+La capsule est construite à partir des diapositives ; elle ne prétend pas montrer une exécution réelle de l’application. Toutes les données affichées sont synthétiques. Elle précise aussi que les clients partagent la base du serveur, mais que le prototype ne propose pas encore de synchronisation en direct ni de comptes utilisateurs. Pour ajouter une démonstration en direct avant la remise, suivre le parcours ci-dessous et ne pas afficher de données personnelles.
 
 ## Trame pour ajouter une démonstration en direct
 
@@ -38,4 +38,4 @@ python -m pip install -r video/requirements.txt
 python scripts/create_explainer_video.py
 ```
 
-Le script assemble les PNG des diapositives, les voix off WAV et une piste de sous-titres. Il ne lance pas les services Java.
+Le script génère d’abord la voix depuis `video/voix-off.txt`, puis assemble les diapositives, la piste audio et les sous-titres synchronisés. La synthèse vocale demande une connexion Internet. Seul le texte de narration est envoyé au service de voix; aucun enregistrement vocal personnel n’est utilisé. Le script ne lance pas les services Java.
