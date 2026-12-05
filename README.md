@@ -94,5 +94,5 @@ La collection postman/AinSfax.postman_collection.json contient des requêtes pr�
 - src/main/java/tn/uvt/ainsfax/persistence/ contient les entités JPA et le dépôt de données.
 - src/main/resources/catalogue/ contient le XML et le XSD des zones.
 - docs/rapport.md présente l’architecture, le déroulement d’une requête et les notions SOA du projet, dont RMI et CORBA.
-- output/pdf/rapport-ainsfax.pdf et output/video/ainsfax-explicatif.mp4 sont les livrables de présentation. Les sous-titres sont dans video/ainsfax-explicatif.srt.
+- output/pdf/rapport-ainsfax.pdf est le rapport de présentation. Le fichier vidéo reste conservé localement et n’est pas inclus dans le dépôt GitHub.
 

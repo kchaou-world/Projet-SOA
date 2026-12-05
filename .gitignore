@@ -1,5 +1,6 @@
 /target/
 /data/
+/output/video/
 *.mv.db
 *.trace.db
 .idea/
